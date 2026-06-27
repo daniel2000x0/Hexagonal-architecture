@@ -1,0 +1,233 @@
+{
+	"info": {
+		"name": "Backend Hexagonal API",
+		"description": "Colección completa de pruebas para la API REST con arquitectura hexagonal. Incluye autenticación JWT, CRUD de usuarios, roles y nóminas.",
+		"schema": "https://schema.postman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080/api"
+		}
+	],
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Login exitoso (admin)",
+					"event": [{
+						"listen": "test",
+						"script": {
+							"exec": [
+								"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+								"pm.test(\"Tiene token\", () => {",
+								"    const json = pm.response.json();",
+								"    pm.expect(json.token).to.not.be.null;",
+								"    pm.expect(json.tipo).to.eql(\"Bearer\");",
+								"});",
+								"pm.environment.set(\"token\", pm.response.json().token);"
+							]
+						}
+					}],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"correo\": \"admin@hexagonal.com\",\n  \"contrasena\": \"admin123\"\n}"},
+						"url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"]}
+					}
+				},
+				{
+					"name": "Login fallido (401)",
+					"event": [{
+						"listen": "test",
+						"script": {
+							"exec": [
+								"pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+								"pm.test(\"Mensaje de error\", () => {",
+								"    const json = pm.response.json();",
+								"    pm.expect(json.error).to.not.be.null;",
+								"});"
+							]
+						}
+					}],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"correo\": \"juan@example.com\",\n  \"contrasena\": \"WRONG\"\n}"},
+						"url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"]}
+					}
+				},
+				{
+					"name": "Registrar usuario",
+					"event": [{
+						"listen": "test",
+						"script": {
+							"exec": [
+								"pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+								"pm.test(\"Tiene token\", () => {",
+								"    const json = pm.response.json();",
+								"    pm.expect(json.token).to.not.be.null;",
+								"    pm.expect(json.tipo).to.eql(\"Bearer\");",
+								"});"
+							]
+						}
+					}],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"nombre\": \"María García\",\n  \"correo\": \"maria@example.com\",\n  \"contrasena\": \"segura123\",\n  \"roles\": [\"USER\"]\n}"},
+						"url": {"raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "Usuarios",
+			"item": [
+				{
+					"name": "Listar todos",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/usuarios", "host": ["{{baseUrl}}"], "path": ["usuarios"]}
+					}
+				},
+				{
+					"name": "Obtener por ID",
+					"request": {
+						"method": "GET",
+						"url": {"raw": "{{baseUrl}}/usuarios/1", "host": ["{{baseUrl}}"], "path": ["usuarios", "1"]}
+					}
+				},
+				{
+					"name": "Obtener inexistente (404)",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/usuarios/999", "host": ["{{baseUrl}}"], "path": ["usuarios", "999"]}
+					}
+				},
+				{
+					"name": "Crear usuario",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"nombre\": \"Nuevo Usuario\",\n  \"correo\": \"nuevo@example.com\",\n  \"contrasena\": \"pass123\",\n  \"activo\": true,\n  \"roles\": [\"USER\"]\n}"},
+						"url": {"raw": "{{baseUrl}}/usuarios", "host": ["{{baseUrl}}"], "path": ["usuarios"]}
+					}
+				},
+				{
+					"name": "Actualizar usuario",
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{token}}"}],
+						"body": {"mode": "raw", "raw": "{\n  \"nombre\": \"Admin Editado\",\n  \"correo\": \"admin@hexagonal.com\",\n  \"contrasena\": \"admin123\",\n  \"activo\": true,\n  \"roles\": [\"ADMIN\", \"USER\"]\n}"},
+						"url": {"raw": "{{baseUrl}}/usuarios/1", "host": ["{{baseUrl}}"], "path": ["usuarios", "1"]}
+					}
+				},
+				{
+					"name": "Eliminar usuario",
+					"request": {
+						"method": "DELETE",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/usuarios/999", "host": ["{{baseUrl}}"], "path": ["usuarios", "999"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "Roles",
+			"item": [
+				{
+					"name": "Listar todos",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/roles", "host": ["{{baseUrl}}"], "path": ["roles"]}
+					}
+				},
+				{
+					"name": "Obtener por ID",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/roles/1", "host": ["{{baseUrl}}"], "path": ["roles", "1"]}
+					}
+				},
+				{
+					"name": "Crear rol",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"nombreRol\": \"GERENTE\",\n  \"descripcion\": \"Acceso a gestión\"\n}"},
+						"url": {"raw": "{{baseUrl}}/roles", "host": ["{{baseUrl}}"], "path": ["roles"]}
+					}
+				},
+				{
+					"name": "Actualizar rol",
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"nombreRol\": \"ADMIN\",\n  \"descripcion\": \"Acceso total actualizado\"\n}"},
+						"url": {"raw": "{{baseUrl}}/roles/1", "host": ["{{baseUrl}}"], "path": ["roles", "1"]}
+					}
+				},
+				{
+					"name": "Eliminar rol",
+					"request": {
+						"method": "DELETE",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/roles/999", "host": ["{{baseUrl}}"], "path": ["roles", "999"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "Nóminas",
+			"item": [
+				{
+					"name": "Listar todas",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/nominas", "host": ["{{baseUrl}}"], "path": ["nominas"]}
+					}
+				},
+				{
+					"name": "Obtener por ID",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/nominas/1", "host": ["{{baseUrl}}"], "path": ["nominas", "1"]}
+					}
+				},
+				{
+					"name": "Obtener por usuario",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/nominas/usuario/2", "host": ["{{baseUrl}}"], "path": ["nominas", "usuario", "2"]}
+					}
+				},
+				{
+					"name": "Crear nómina",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {"mode": "raw", "raw": "{\n  \"usuarioId\": 2,\n  \"mes\": 7,\n  \"anio\": 2026,\n  \"fechaEmision\": \"2026-07-15\",\n  \"estado\": \"Pendiente\",\n  \"detalles\": [\n    {\"tipo\": \"Ingreso\", \"concepto\": \"Sueldo base\", \"monto\": 3000.00},\n    {\"tipo\": \"Egreso\", \"concepto\": \"Impuesto\", \"monto\": 450.00}\n  ]\n}"},
+						"url": {"raw": "{{baseUrl}}/nominas", "host": ["{{baseUrl}}"], "path": ["nominas"]}
+					}
+				},
+				{
+					"name": "Eliminar nómina",
+					"request": {
+						"method": "DELETE",
+						"header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+						"url": {"raw": "{{baseUrl}}/nominas/999", "host": ["{{baseUrl}}"], "path": ["nominas", "999"]}
+					}
+				}
+			]
+		}
+	]
+}

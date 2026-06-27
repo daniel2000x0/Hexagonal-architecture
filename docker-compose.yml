@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    container_name: hexagonal-api
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JWT_SECRET: ${JWT_SECRET:-YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXoxMjM0NTY3ODkwYWJjZGVmZ2hpamtsbW5vcA==}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      DB_URL: jdbc:postgresql://db:5432/hexagonal
+      DB_USERNAME: ${DB_USERNAME:-hexagonal}
+      DB_PASSWORD: ${DB_PASSWORD:-hexagonal}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    container_name: hexagonal-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: hexagonal
+      POSTGRES_USER: hexagonal
+      POSTGRES_PASSWORD: hexagonal
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hexagonal"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
